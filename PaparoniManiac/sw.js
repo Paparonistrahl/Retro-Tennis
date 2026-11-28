@@ -1,4 +1,4 @@
-const CACHE='paparonimaniac-v164';
+const CACHE='paparonimaniac-v165';
 const FILES=[
   './',
   './index.html',
@@ -20,7 +20,7 @@ self.addEventListener('install',event=>{
     const cache=await caches.open(CACHE);let done=0;
     await reportInstallProgress(0);
     for(const file of FILES){
-      const request=new Request(file,{cache:'reload'});
+      const request=new Request(new URL(file,self.registration.scope).href,{cache:'reload'});
       const response=await fetch(request);
       if(!response.ok)throw new Error('Precache failed: '+file+' ('+response.status+')');
       await cache.put(request,response);

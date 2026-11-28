@@ -1,4 +1,4 @@
-const CACHE='paparonimaniac-v163';
+const CACHE='paparonimaniac-v164';
 const FILES=[
   './',
   './index.html',
@@ -14,12 +14,20 @@ const FILES=[
   './icons/paparoni-icon.svg?v=17',
   './assets/PaparoniManiac_Soundteppich_24s_Stil.wav'
 ];
+async function reportInstallProgress(percent){const clientsList=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const client of clientsList)client.postMessage({type:'PAPARONI_UPDATE_PROGRESS',percent});}
 self.addEventListener('install',event=>{
-  event.waitUntil(
-    caches.open(CACHE)
-      .then(cache=>cache.addAll(FILES))
-      .then(()=>self.skipWaiting())
-  );
+  event.waitUntil((async()=>{
+    const cache=await caches.open(CACHE);let done=0;
+    await reportInstallProgress(0);
+    for(const file of FILES){
+      const request=new Request(file,{cache:'reload'});
+      const response=await fetch(request);
+      if(!response.ok)throw new Error('Precache failed: '+file+' ('+response.status+')');
+      await cache.put(request,response);
+      done++;await reportInstallProgress(Math.round(done/FILES.length*100));
+    }
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener('activate',event=>{
   event.waitUntil(

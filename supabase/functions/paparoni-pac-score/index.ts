@@ -61,8 +61,9 @@ Deno.serve(async (req) => {
 
     const name = String(body.name ?? "").trim().slice(0, 10).toUpperCase();
     const score = Number(body.score);
+    const level = Number(body.level);
     const maxScoreForSession = Math.floor((elapsed / 1000) * 16_000 + 25_000); // Allows high-scoring long runs while retaining a session-time ceiling.
-    if (!/^[A-Z0-9_]{1,10}$/.test(name) || !Number.isSafeInteger(score) || score < 0 || score > 2_000_000_000 || score > maxScoreForSession) {
+    if (!/^[A-Z0-9_]{1,10}$/.test(name) || !Number.isSafeInteger(score) || score < 0 || score > 2_000_000_000 || !Number.isSafeInteger(level) || level < 1 || level > 999 || score > maxScoreForSession) {
       return json({ error: "Score or name failed validation" }, 400);
     }
 
@@ -71,7 +72,7 @@ Deno.serve(async (req) => {
     const { data: claimed, error: useError } = await db.from("paparoni_pac_score_sessions").update({ submitted_at: new Date().toISOString() }).eq("nonce", session.nonce).is("submitted_at", null).select("nonce").maybeSingle();
     if (useError) throw useError;
     if (!claimed) return json({ error: "Session already submitted" }, 409);
-    const { error: insertError } = await db.from("paparoni_pac_scores").insert({ player_name: name, score });
+    const { error: insertError } = await db.from("paparoni_pac_scores").insert({ player_name: name, score, level });
     if (insertError) throw insertError;
     return json({ ok: true });
   } catch (e) {

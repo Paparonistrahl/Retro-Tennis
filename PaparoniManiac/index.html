@@ -591,25 +591,35 @@ function drawTreasureChest(now){
  for(let n=0;n<6;n++){const ang=now/180+n*Math.PI/3,rr=37+Math.sin(now/90+n)*4;ctx.fillStyle='#ffe36a';ctx.globalAlpha=fade*(.45+.45*Math.sin(now/110+n));ctx.beginPath();ctx.arc(Math.cos(ang)*rr,Math.sin(ang)*rr-8,2.2,0,Math.PI*2);ctx.fill()}
  ctx.restore()
 }
-function drawCollectibleDepth(now){
- // Stronger apparent lift: separated floor shadow and moving highlight, without changing source art.
- for(let y=0;y<R;y++)for(let x=0;x<C;x++){
-  const v=map[y][x];if(v!=='o'&&v!=='c'&&v!=='a'&&v!=='b'&&v!=='s')continue;
-  const phase=now/310+x*1.7+y*.9,bob=Math.sin(phase),lift=(bob+1)*.5;
-  const px=x*T+10,py=y*T+10-bob*2.7;
-  const rx=v==='c'?7.8:v==='o'?6.4:7.6,ry=(v==='c'?2.35:2.05)*(1-lift*.22);
-  ctx.save();
-  ctx.globalAlpha=.34-lift*.13;
-  ctx.fillStyle=v==='c'?'#ff344d':v==='o'?'#ffe36a':v==='a'?'#ffad48':v==='b'?'#fff04b':'#65eaff';
-  ctx.beginPath();ctx.ellipse(px,y*T+15,rx+lift*1.8,ry,0,0,Math.PI*2);ctx.fill();
-  ctx.globalAlpha=.30+lift*.18;ctx.strokeStyle='#ffffff';ctx.lineWidth=.85;
-  ctx.beginPath();ctx.ellipse(px-1.1,py-3,v==='c'?5.1:4.1,1.65,-.28,Math.PI*1.08,Math.PI*1.88);ctx.stroke();
-  ctx.globalAlpha=.12+lift*.12;ctx.fillStyle='#ffffff';
-  ctx.beginPath();ctx.ellipse(px-1.8,py-4,1.25,.8,-.25,0,Math.PI*2);ctx.fill();
-  ctx.restore();
+const collectibleSpriteCache=new Map();let collectibleSpriteRevision=-1;
+ function getCollectibleSprite(x,y){
+  const key=y*C+x;
+  if(collectibleSpriteRevision!==boardCacheRevision){collectibleSpriteCache.clear();collectibleSpriteRevision=boardCacheRevision}
+  if(collectibleSpriteCache.has(key))return collectibleSpriteCache.get(key);
+  const sprite=document.createElement('canvas');sprite.width=20;sprite.height=20;
+  const spriteCtx=sprite.getContext('2d',{willReadFrequently:true});
+  spriteCtx.drawImage(boardCache,x*T,y*T,T,T,0,0,T,T);
+  const pixels=spriteCtx.getImageData(0,0,T,T),data=pixels.data;
+  for(let i=0;i<data.length;i+=4){if(data[i]===5&&data[i+1]===8&&data[i+2]===23)data[i+3]=0}
+  spriteCtx.putImageData(pixels,0,0);collectibleSpriteCache.set(key,sprite);return sprite;
  }
-}
-function draw(){const now=Date.now();drawStaticBoard();ctx.drawImage(boardCache,0,0);drawCollectibleDepth(now);if(eatenTiles.size){drawEatenCache();ctx.drawImage(eatenCache,0,0)}ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.12;ctx.drawImage(glowSprites.red,pac.x*T+10-62,pac.y*T+10-62,124,124);ctx.restore();/* dimensional portal rings at the wraparound tunnel exits */for(const side of [0,420]){const py=9*T+10,pulse=1+.08*Math.sin(now/170);ctx.save();ctx.translate(side===0?4:416,py);ctx.scale(.72,pulse);ctx.globalAlpha=.55;ctx.drawImage(glowSprites.cyan,-22,-22,44,44);ctx.globalAlpha=1;ctx.shadowBlur=0;ctx.strokeStyle='rgba(40,225,255,.92)';ctx.lineWidth=2.2;ctx.beginPath();ctx.ellipse(0,0,7,11,0,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;ctx.strokeStyle='rgba(190,255,255,.72)';ctx.lineWidth=.8;ctx.beginPath();ctx.ellipse(0,0,3.8,8,0,0,Math.PI*2);ctx.stroke();ctx.restore()}drawShockwave();drawPac();ghosts.forEach(drawGhost);drawTreasureChest(now);drawArcadeParticles(frameDelta);if(ghostPopup&&Date.now()<ghostPopup.until){let p=center(ghostPopup.x,ghostPopup.y);ctx.fillStyle='#ffe34d';ctx.font='bold 13px monospace';ctx.textAlign='center';ctx.fillText('+'+ghostPopup.points,p.x,p.y-12);ctx.textAlign='left'}if(Date.now()<power){ctx.fillStyle='#9bc5ff';ctx.font='10px monospace';ctx.fillText('POWER!',8,14)}}
+ function drawCollectibleDepth(now){
+  // Animate the original artwork itself; cached transparent sprites keep frame cost low.
+  for(let y=0;y<R;y++)for(let x=0;x<C;x++){
+   const v=map[y][x];if(v!=='.'&&v!=='o'&&v!=='c'&&v!=='a'&&v!=='b'&&v!=='s')continue;
+   const px=x*T+10,baseY=y*T+10,phase=now/145+x*1.7+y*.9;
+   const bob=Math.sin(phase),lift=(bob+1)*.5,scale=1+Math.sin(phase+.55)*.075;
+   const sprite=getCollectibleSprite(x,y);
+   ctx.save();
+   ctx.fillStyle='#050817';ctx.fillRect(x*T+1,y*T+1,18,18);
+   ctx.globalAlpha=.30-lift*.13;ctx.fillStyle=v==='c'?'#ff344d':v==='o'?'#ffe36a':v==='.'?'#36e65a':v==='a'?'#ffad48':v==='b'?'#fff04b':'#65eaff';
+   ctx.beginPath();ctx.ellipse(px,y*T+15,6.8+lift*1.7,2.1-lift*.35,0,0,Math.PI*2);ctx.fill();
+   ctx.translate(px,baseY-bob*2.7);ctx.rotate(Math.sin(phase*.72)*.10);ctx.scale(scale,scale*(1+lift*.035));
+   ctx.globalAlpha=1;ctx.drawImage(sprite,-10,-10,20,20);
+   ctx.restore();
+  }
+ }
+ function draw(){const now=Date.now();drawStaticBoard();ctx.drawImage(boardCache,0,0);drawCollectibleDepth(now);if(eatenTiles.size){drawEatenCache();ctx.drawImage(eatenCache,0,0)}ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.12;ctx.drawImage(glowSprites.red,pac.x*T+10-62,pac.y*T+10-62,124,124);ctx.restore();/* dimensional portal rings at the wraparound tunnel exits */for(const side of [0,420]){const py=9*T+10,pulse=1+.08*Math.sin(now/170);ctx.save();ctx.translate(side===0?4:416,py);ctx.scale(.72,pulse);ctx.globalAlpha=.55;ctx.drawImage(glowSprites.cyan,-22,-22,44,44);ctx.globalAlpha=1;ctx.shadowBlur=0;ctx.strokeStyle='rgba(40,225,255,.92)';ctx.lineWidth=2.2;ctx.beginPath();ctx.ellipse(0,0,7,11,0,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;ctx.strokeStyle='rgba(190,255,255,.72)';ctx.lineWidth=.8;ctx.beginPath();ctx.ellipse(0,0,3.8,8,0,0,Math.PI*2);ctx.stroke();ctx.restore()}drawShockwave();drawPac();ghosts.forEach(drawGhost);drawTreasureChest(now);drawArcadeParticles(frameDelta);if(ghostPopup&&Date.now()<ghostPopup.until){let p=center(ghostPopup.x,ghostPopup.y);ctx.fillStyle='#ffe34d';ctx.font='bold 13px monospace';ctx.textAlign='center';ctx.fillText('+'+ghostPopup.points,p.x,p.y-12);ctx.textAlign='left'}if(Date.now()<power){ctx.fillStyle='#9bc5ff';ctx.font='10px monospace';ctx.fillText('POWER!',8,14)}}
 function countdownPing(){tone(2450,.34,.14,'sawtooth',4200,0,5,1.7)}function updatePowerCountdowns(){const now=Date.now();if(power&&now>=power){power=0;ghostChain=0}for(const [untilKey,markerKey] of [['wallPowerUntil','wallCountdownAt'],['speedPowerUntil','speedCountdownAt']]){const until=untilKey==='wallPowerUntil'?wallPowerUntil:speedPowerUntil;if(until<=now)continue;const seconds=Math.ceil((until-now)/1000);if(seconds>0&&seconds<=3){const marker=until+':'+seconds;if((markerKey==='wallCountdownAt'?wallCountdownAt:speedCountdownAt)!==marker){if(markerKey==='wallCountdownAt')wallCountdownAt=marker;else speedCountdownAt=marker;countdownPing()}}}}let powerUiLast=0;function loop(t){if(!running)return;raf=requestAnimationFrame(loop);ejectPacFromWall();updatePowerCountdowns();if(pendingDirection&&Date.now()>=directionApplyAt){pac.want=pendingDirection;pendingDirection=''}let elapsed=last?Math.max(0,Math.min(t-last,250)):0;frameDelta=Math.min(50,elapsed||16.667);last=t;const pacStep=Date.now()<speedPowerUntil?100:150;accum=Math.min(accum+elapsed,pacStep*3);beetleAccum=Math.min(beetleAccum+elapsed,960);let pacSteps=0;while(accum>=pacStep&&running&&pacSteps<3){accum-=pacStep;pacSteps++;if(Date.now()>=cherryNextAt&&!map.some(row=>row.includes('c'))){spawnCherry();scheduleCherry()}if(Date.now()>=powerupNextAt&&!map.some(row=>row.some(v=>v==='a'||v==='b'||v==='s'))){spawnFieldPowerup();schedulePowerup()}let from=movePac();if(collide(from)){accum=0;break}}let beetleSteps=0;while(beetleAccum>=320&&running&&beetleSteps<3){beetleAccum-=320;beetleSteps++;for(const g of ghosts){moveGhost(g);if(collide(null))break}}if(t-powerUiLast>=100){renderPowerups();powerUiLast=t}draw()}
 let accum=0,beetleAccum=0,frameDelta=16.667;
 function pause(){if(!running)return;running=false;stopMusic();stopScreenMusic();cancelAnimationFrame(raf);show('PAUSE','Kurze Verschnaufpause?','▶ WEITER')}

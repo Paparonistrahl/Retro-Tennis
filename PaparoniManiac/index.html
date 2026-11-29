@@ -632,7 +632,7 @@ const collectibleSpriteCache=new Map();
   // Green peppers stay static; all other items are drawn on transparent sprites.
   for(let y=0;y<R;y++)for(let x=0;x<C;x++){
    const v=map[y][x];if(v!=='.'&&v!=='o'&&v!=='c'&&v!=='a'&&v!=='b'&&v!=='s')continue;if(v==='.')continue;
-   const px=x*T+10,baseY=y*T+10,phase=now/145+x*1.7+y*.9,bob=Math.sin(phase),breath=1+Math.sin(phase+.55)*.055,tilt=Math.sin(phase*.72)*.075,sprite=getCollectibleSprite(v),size=v==='c'?27:v==='o'?23:25;
+   const px=x*T+10,baseY=y*T+10,phase=now/145+x*1.7+y*.9,bob=Math.sin(phase),breath=1+Math.sin(phase+.55)*.055,tilt=Math.sin(phase*.72)*.075,sprite=getCollectibleSprite(v),size=v==='c'?36:v==='o'?23:25;
    ctx.save();ctx.translate(px,baseY-bob*1.8);ctx.rotate(tilt);ctx.scale(breath,breath);ctx.globalAlpha=1;ctx.drawImage(sprite,-size/2,-size/2,size,size);ctx.restore();
   }
  }

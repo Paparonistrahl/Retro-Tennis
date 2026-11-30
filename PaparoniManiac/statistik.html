@@ -8,7 +8,7 @@ main{max-width:1180px;margin:auto;padding:24px 16px 48px}h1{margin:0;font-size:c
 .panel,.metric{background:rgba(18,26,43,.94);border:1px solid var(--line);border-radius:16px;padding:18px}
 #login{max-width:440px;margin:10vh auto}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0}
 input,button,select{font:inherit;border-radius:10px;border:1px solid var(--line);padding:11px 13px;background:#0b1220;color:var(--text)}
-button{cursor:pointer;background:#155b54;border-color:#267c70;font-weight:700}button.secondary{background:#202d43}
+button{cursor:pointer;background:#155b54;border-color:#267c70;font-weight:700;transition:transform .12s ease,filter .12s ease,box-shadow .12s ease;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:active,button.pressed{transform:scale(.94);filter:brightness(1.25);box-shadow:0 0 0 4px rgba(101,230,194,.2)}button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}@keyframes tapPulse{0%{transform:scale(1)}45%{transform:scale(.95)}100%{transform:scale(1)}}button.tap-pulse{animation:tapPulse .22s ease}button.secondary{background:#202d43}
 #dashboard{display:none}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
 .metric small{color:var(--muted)}.metric strong{display:block;font-size:28px;margin-top:6px}
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}.chart{height:290px;position:relative}
@@ -17,7 +17,7 @@ table{width:100%;border-collapse:collapse;margin-top:10px}th,td{text-align:left;
 </style></head><body><main>
 <header><h1>🌶️ PaparoniManiac Statistik</h1><p>Privates Nutzungs-Dashboard</p></header>
 <section id="login" class="panel"><h2>Administrator-Anmeldung</h2><p>Du erhältst einen einmaligen Anmeldelink per E-Mail.</p>
-<div class="row"><input id="email" type="email" autocomplete="email" value="Pixel1@t-online.de" aria-label="Administrator-E-Mail" style="flex:1;min-width:220px"><button id="send">Code senden</button></div>
+<div class="row"><input id="email" type="email" autocomplete="email" value="Pixel1@t-online.de" aria-label="Administrator-E-Mail" style="flex:1;min-width:220px"><button id="send">Anmeldelink senden</button></div>
 <div id="loginStatus" role="status"></div></section>
 <section id="dashboard"><div class="row"><label for="period">Zeitraum</label><select id="period"><option value="day">Heute</option><option value="week" selected>Letzte Woche</option><option value="month">Monat</option><option value="year">Jahr</option><option value="3years">3 Jahre</option><option value="max">Maximum</option></select><button id="reload">Aktualisieren</button><button class="secondary" id="logout">Abmelden</button><span id="status"></span></div>
 <div class="metrics"><div class="metric"><small>Spielstarts</small><strong id="starts">–</strong></div><div class="metric"><small>Abgeschlossene Sitzungen</small><strong id="finished">–</strong></div><div class="metric"><small>Sitzungsdauer (inkl. Pausen)</small><strong id="duration">–</strong></div><div class="metric"><small>Unterschiedliche Geräte</small><strong id="devices">–</strong></div></div>
@@ -29,7 +29,8 @@ table{width:100%;border-collapse:collapse;margin-top:10px}th,td{text-align:left;
 const URL='https://uogpihezqbcumplwrasw.supabase.co',KEY='sb_publishable_80XoGsNQZngQz81Mp9KH0w_sj5loxHJ',ADMIN='pixel1@t-online.de';
 const sb=window.supabase.createClient(URL,KEY);let charts={};
 const $=id=>document.getElementById(id);
-$('send').onclick=async()=>{const email=$('email').value.trim().toLowerCase();if(email!==ADMIN){$('loginStatus').textContent='Diese Adresse ist nicht freigeschaltet.';return}const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:location.href}});$('loginStatus').textContent=error?error.message:'Anmeldelink wurde versendet. Bitte E-Mail öffnen.'};
+function tapFeedback(button){button.classList.remove('tap-pulse');void button.offsetWidth;button.classList.add('tap-pulse');if(navigator.vibrate)try{navigator.vibrate(18)}catch(e){}setTimeout(()=>button.classList.remove('tap-pulse'),260)}
+$('send').addEventListener('click',async()=>{const button=$('send');tapFeedback(button);const email=$('email').value.trim().toLowerCase();if(email!==ADMIN){$('loginStatus').textContent='Diese Adresse ist nicht freigeschaltet.';return}button.disabled=true;button.textContent='Wird gesendet …';$('loginStatus').textContent='Verbindung zum E-Mail-Dienst wird geprüft …';try{const {data,error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:location.href}});if(error)throw error;$('loginStatus').textContent='Anfrage angenommen. Bitte auch Spam-Ordner prüfen. Falls keine Mail eintrifft, ist wahrscheinlich der E-Mail-Versand in Supabase nicht korrekt eingerichtet oder das Versandlimit erreicht.'}catch(error){console.error('Admin magic-link error:',error);$('loginStatus').textContent='E-Mail konnte nicht angefordert werden: '+(error.message||'Unbekannter Fehler')+' ('+(error.status||'ohne Status')+').'}finally{button.disabled=false;button.textContent='Anmeldelink erneut senden'}});
 $('logout').onclick=async()=>{await sb.auth.signOut();$('dashboard').style.display='none';$('login').style.display='block'};
 $('reload').onclick=load;$('period').onchange=load;
 function fmt(sec){if(sec==null)return'–';const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return h?h+' h '+m+' min':m+' min '+s+' s'}

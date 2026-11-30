@@ -26,8 +26,8 @@ table{width:100%;border-collapse:collapse;margin-top:10px}th,td{text-align:left;
 </section></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <script>
-const URL='https://uogpihezqbcumplwrasw.supabase.co',KEY='sb_publishable_80XoGsNQZngQz81Mp9KH0w_sj5loxHJ',ADMIN='pixel1@t-online.de';
-const sb=(window.supabase && typeof window.supabase.createClient==='function')?window.supabase.createClient(URL,KEY):null;let charts={};
+const SUPABASE_URL='https://uogpihezqbcumplwrasw.supabase.co',KEY='sb_publishable_80XoGsNQZngQz81Mp9KH0w_sj5loxHJ',ADMIN='pixel1@t-online.de';
+const sb=(window.supabase && typeof window.supabase.createClient==='function')?window.supabase.createClient(SUPABASE_URL,KEY):null;let charts={};
 const $=id=>document.getElementById(id);
 function tapFeedback(button){button.classList.remove('tap-pulse');void button.offsetWidth;button.classList.add('tap-pulse');if(navigator.vibrate){try{navigator.vibrate(18)}catch(e){}}setTimeout(()=>button.classList.remove('tap-pulse'),260)}
 $('logout').onclick=async()=>{await sb.auth.signOut();$('dashboard').style.display='none';$('login').style.display='block'};

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PaparoniManiac · Statistik</title>
+<style>
+:root{color-scheme:dark;--bg:#090d18;--panel:#121a2b;--line:#263651;--text:#eef4ff;--muted:#9aabc5;--accent:#65e6c2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0,#182544,var(--bg) 55%);color:var(--text);font:15px system-ui,sans-serif}
+main{max-width:1180px;margin:auto;padding:24px 16px 48px}h1{margin:0;font-size:clamp(25px,4vw,38px)}p{color:var(--muted)}
+.panel,.metric{background:rgba(18,26,43,.94);border:1px solid var(--line);border-radius:16px;padding:18px}
+#login{max-width:440px;margin:10vh auto}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0}
+input,button,select{font:inherit;border-radius:10px;border:1px solid var(--line);padding:11px 13px;background:#0b1220;color:var(--text)}
+button{cursor:pointer;background:#155b54;border-color:#267c70;font-weight:700}button.secondary{background:#202d43}
+#dashboard{display:none}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
+.metric small{color:var(--muted)}.metric strong{display:block;font-size:28px;margin-top:6px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}.chart{height:290px;position:relative}
+table{width:100%;border-collapse:collapse;margin-top:10px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}th{color:var(--muted)}
+.tablewrap{overflow:auto}.note{font-size:13px;color:var(--muted)}#status{min-height:22px;color:var(--accent)}
+</style></head><body><main>
+<header><h1>🌶️ PaparoniManiac Statistik</h1><p>Privates Nutzungs-Dashboard</p></header>
+<section id="login" class="panel"><h2>Administrator-Anmeldung</h2><p>Du erhältst einen einmaligen Login-Code per E-Mail.</p>
+<div class="row"><input id="email" type="email" autocomplete="email" value="Pixel1@t-online.de" aria-label="Administrator-E-Mail" style="flex:1;min-width:220px"><button id="send">Code senden</button></div>
+<div class="row"><input id="otp" inputmode="numeric" autocomplete="one-time-code" placeholder="6-stelliger Code" maxlength="6" style="flex:1"><button id="verify">Anmelden</button></div><div id="loginStatus" role="status"></div></section>
+<section id="dashboard"><div class="row"><label for="period">Zeitraum</label><select id="period"><option value="day">Heute</option><option value="week" selected>Letzte Woche</option><option value="month">Monat</option><option value="year">Jahr</option><option value="3years">3 Jahre</option><option value="max">Maximum</option></select><button id="reload">Aktualisieren</button><button class="secondary" id="logout">Abmelden</button><span id="status"></span></div>
+<div class="metrics"><div class="metric"><small>Spielstarts</small><strong id="starts">–</strong></div><div class="metric"><small>Abgeschlossene Sitzungen</small><strong id="finished">–</strong></div><div class="metric"><small>Erfasste Spielzeit</small><strong id="duration">–</strong></div><div class="metric"><small>Unterschiedliche Geräte</small><strong id="devices">–</strong></div></div>
+<div class="charts"><article class="panel"><h3>Spielstarts im Zeitverlauf</h3><div class="chart"><canvas id="activityChart"></canvas></div></article><article class="panel"><h3>Spielzeit nach Spielernamen</h3><div class="chart"><canvas id="playerChart"></canvas></div></article><article class="panel"><h3>Geräte</h3><div class="chart"><canvas id="deviceChart"></canvas></div></article><article class="panel"><h3>Browser</h3><div class="chart"><canvas id="browserChart"></canvas></div></article></div>
+<section class="panel" style="margin-top:14px"><h3>Letzte Spielsitzungen</h3><div class="tablewrap"><table><thead><tr><th>Start</th><th>Spieler</th><th>Dauer</th><th>Gerät</th><th>Browser</th><th>System</th></tr></thead><tbody id="sessions"></tbody></table></div><p class="note">Spielzeit wird ab der neuen Version bei Spielende erfasst. Ältere Sitzungen besitzen keine rückwirkende Dauer. Es werden keine vollständigen IP-Adressen gespeichert.</p></section>
+</section></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+const URL='https://uogpihezqbcumplwrasw.supabase.co',KEY='sb_publishable_80XoGsNQZngQz81Mp9KH0w_sj5loxHJ',ADMIN='pixel1@t-online.de';
+const sb=window.supabase.createClient(URL,KEY);let charts={};
+const $=id=>document.getElementById(id);
+$('send').onclick=async()=>{const email=$('email').value.trim().toLowerCase();if(email!==ADMIN){$('loginStatus').textContent='Diese Adresse ist nicht freigeschaltet.';return}const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true}});$('loginStatus').textContent=error?error.message:'Login-Code wurde versendet. Bitte E-Mail prüfen.'};
+$('verify').onclick=async()=>{const email=$('email').value.trim().toLowerCase();const {error}=await sb.auth.verifyOtp({email,token:$('otp').value.trim(),type:'email'});if(error){$('loginStatus').textContent=error.message;return}await showDashboard()};
+$('logout').onclick=async()=>{await sb.auth.signOut();$('dashboard').style.display='none';$('login').style.display='block'};
+$('reload').onclick=load;$('period').onchange=load;
+function fmt(sec){if(sec==null)return'–';const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return h?h+' h '+m+' min':m+' min '+s+' s'}
+function makeChart(id,type,labels,data,label){if(charts[id])charts[id].destroy();charts[id]=new Chart($(id),{type,data:{labels,datasets:[{label,data,backgroundColor:type==='line'?'rgba(101,230,194,.18)':'rgba(101,230,194,.72)',borderColor:'#65e6c2',borderWidth:2,tension:.3,fill:type==='line'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#eef4ff'}}},scales:type==='doughnut'?{}:{x:{ticks:{color:'#9aabc5'},grid:{color:'#263651'}},y:{beginAtZero:true,ticks:{color:'#9aabc5'},grid:{color:'#263651'}}}}})}
+function fromDate(period){const d=new Date();d.setHours(0,0,0,0);if(period==='day')return d;if(period==='week'){d.setDate(d.getDate()-6);return d}if(period==='month'){d.setMonth(d.getMonth()-1);return d}if(period==='year'){d.setFullYear(d.getFullYear()-1);return d}if(period==='3years'){d.setFullYear(d.getFullYear()-3);return d}return new Date('2000-01-01T00:00:00Z')}
+async function showDashboard(){const {data:{user}}=await sb.auth.getUser();if(!user||user.email?.toLowerCase()!==ADMIN){await sb.auth.signOut();$('loginStatus').textContent='Kein Administrator-Zugriff.';return}$('login').style.display='none';$('dashboard').style.display='block';await load()}
+async function load(){ $('status').textContent='Lade Daten …';const since=fromDate($('period').value).toISOString();const [a,b]=await Promise.all([sb.from('paparoni_pac_score_sessions').select('started_at,ended_at,active_seconds,device_id,device_type,browser_name,os_name,player_name').gte('started_at',since).order('started_at',{ascending:false}).limit(5000),sb.from('paparoni_pac_scores').select('player_name,score,level,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(5000)]);
+if(a.error||b.error){$('status').textContent='Fehler: '+(a.error||b.error).message;return}
+const rows=a.data||[],done=rows.filter(x=>x.ended_at),secs=done.reduce((n,x)=>n+(x.active_seconds||0),0),unique=new Set(rows.map(x=>x.device_id).filter(Boolean));
+$('starts').textContent=rows.length.toLocaleString('de-DE');$('finished').textContent=done.length.toLocaleString('de-DE');$('duration').textContent=fmt(secs);$('devices').textContent=unique.size.toLocaleString('de-DE');
+const bins={};for(const x of rows){const d=new Date(x.started_at),k=d.toLocaleDateString('de-DE');bins[k]=(bins[k]||0)+1}
+makeChart('activityChart','line',Object.keys(bins).reverse(),Object.values(bins).reverse(),'Spielstarts');
+const players={},devices={},browsers={};for(const x of done){const p=x.player_name||'Unbekannt';players[p]=(players[p]||0)+(x.active_seconds||0)}for(const x of rows){const d=x.device_type||'Unbekannt',b=x.browser_name||'Unbekannt';devices[d]=(devices[d]||0)+1;browsers[b]=(browsers[b]||0)+1}
+makeChart('playerChart','bar',Object.keys(players),Object.values(players).map(v=>Math.round(v/60)),'Spielzeit (Minuten)');
+makeChart('deviceChart','doughnut',Object.keys(devices),Object.values(devices),'Sitzungen');
+makeChart('browserChart','doughnut',Object.keys(browsers),Object.values(browsers),'Sitzungen');
+$('sessions').innerHTML=rows.slice(0,100).map(x=>'<tr><td>'+new Date(x.started_at).toLocaleString('de-DE')+'</td><td>'+esc(x.player_name||'–')+'</td><td>'+fmt(x.active_seconds)+'</td><td>'+esc(x.device_type||'–')+'</td><td>'+esc(x.browser_name||'–')+'</td><td>'+esc(x.os_name||'–')+'</td></tr>').join('');
+$('status').textContent='Aktualisiert · '+new Date().toLocaleTimeString('de-DE')}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+sb.auth.getSession().then(({data})=>{if(data.session)showDashboard()});
+</script></body></html>

@@ -1,4 +1,4 @@
-const CACHE='paparonimaniac-v229';
+const CACHE='paparonimaniac-v230';
 const FILES=[
   './',
   './index.html',

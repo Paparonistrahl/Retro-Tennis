@@ -27,6 +27,7 @@ button{cursor:pointer;background:#155b54;border-color:#267c70;font-weight:700;tr
 </section></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <script>
+const deviceLabels={1:'Paparoni – Home-App',2:'Paparoni – Browser',3:'Paparoni – Handy',5:'Jenny',6:'Jenny',7:'Jenny Kollegin'};
 const SUPABASE_URL='https://uogpihezqbcumplwrasw.supabase.co',KEY='sb_publishable_80XoGsNQZngQz81Mp9KH0w_sj5loxHJ',ADMIN='pixel1@t-online.de';
 const sb=(window.supabase && typeof window.supabase.createClient==='function')?window.supabase.createClient(SUPABASE_URL,KEY):null;let charts={};
 const $=id=>document.getElementById(id);
@@ -55,7 +56,6 @@ const deviceTotals=new Map();for(const x of allRaw){if(!x.device_id)continue;con
 const orderedDevices=Object.keys(devices).sort((a,b)=>{const rank={'desktop':0,'mobile':1};return (rank[a]??2)-(rank[b]??2)||a.localeCompare(b)});const orderedBrowsers=Object.keys(browsers).sort((a,b)=>{const rank={'Chrome':0,'Safari':1};return (rank[a]??2)-(rank[b]??2)||a.localeCompare(b)});
 makeChart('deviceChart','doughnut',orderedDevices,orderedDevices.map(k=>devices[k]),'Sitzungen');
 makeChart('browserChart','doughnut',orderedBrowsers,orderedBrowsers.map(k=>browsers[k]),'Sitzungen');
-const deviceLabels={1:'Paparoni – Home-App',2:'Paparoni – Browser',3:'Paparoni – Handy',5:'Jenny',6:'Jenny',7:'Jenny Kollegin'};
 $('sessions').innerHTML=rows.slice(0,100).map(x=>{const n=x.device_id&&deviceNumbers.has(x.device_id)?deviceNumbers.get(x.device_id):null;const deviceName=n&&deviceLabels[n]?deviceLabels[n]:null;return '<tr><td>'+new Date(x.started_at).toLocaleString('de-DE')+'</td><td>'+esc(deviceName||x.player_name||'–')+'</td><td>'+fmt(x.active_seconds)+'</td><td>'+esc(n?'Gerät '+n:'–')+'</td><td>'+esc(x.browser_name||'–')+'</td><td>'+esc(x.os_name||'–')+'</td></tr>'}).join('');
 $('status').textContent='Aktualisiert · '+new Date().toLocaleTimeString('de-DE')}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}

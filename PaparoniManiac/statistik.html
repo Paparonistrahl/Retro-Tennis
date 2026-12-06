@@ -54,7 +54,7 @@ const players={},devices={},browsers={};for(const x of done){const p=x.player_na
 makeChart('playerChart','bar',Object.keys(players),Object.values(players).map(v=>Math.round(v/60)),'Spielzeit (Minuten)');
 makeChart('deviceChart','doughnut',Object.keys(devices),Object.values(devices),'Sitzungen');
 makeChart('browserChart','doughnut',Object.keys(browsers),Object.values(browsers),'Sitzungen');
-const deviceLabels={1:'Paparoni – Handy',2:'Paparoni – Browser',3:'Paparoni – Home-App',5:'Jenny',6:'Jenny',7:'Jenny Kollegin'};
+const deviceLabels={1:'Paparoni – Home-App',2:'Paparoni – Browser',3:'Paparoni – Handy',5:'Jenny',6:'Jenny',7:'Jenny Kollegin'};
 $('sessions').innerHTML=rows.slice(0,100).map(x=>{const n=x.device_id&&deviceNumbers.has(x.device_id)?deviceNumbers.get(x.device_id):null;const deviceName=n&&deviceLabels[n]?deviceLabels[n]:null;return '<tr><td>'+new Date(x.started_at).toLocaleString('de-DE')+'</td><td>'+esc(deviceName||x.player_name||'–')+'</td><td>'+fmt(x.active_seconds)+'</td><td>'+esc(n?'Gerät '+n:'–')+'</td><td>'+esc(x.browser_name||'–')+'</td><td>'+esc(x.os_name||'–')+'</td></tr>'}).join('');
 $('status').textContent='Aktualisiert · '+new Date().toLocaleTimeString('de-DE')}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
